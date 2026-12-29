@@ -60,4 +60,4 @@ The script runs only on `https://gemini.google.com/*` and never sends conversati
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) — Not affiliated with or endorsed by Google.

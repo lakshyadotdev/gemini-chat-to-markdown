@@ -1341,14 +1341,100 @@
 
   // ------------------------------------------------------- ui (Shadow DOM)
 
-  const UI_ICONS = {
-    copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
-    download: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>',
-    settings: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2" fill="currentColor"/><circle cx="15" cy="17" r="2.2" fill="currentColor"/></svg>',
-    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
-    spinner: '<svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3.2-6.9"/></svg>',
-    close: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const ICON_DEFS = {
+    copy: {
+      size: 13,
+      width: 2,
+      shapes: [
+        ['rect', { x: 9, y: 9, width: 13, height: 13, rx: 2 }],
+        ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
+      ],
+    },
+    download: {
+      size: 13,
+      width: 2.1,
+      shapes: [
+        ['path', { d: 'M12 4v12' }],
+        ['path', { d: 'm7 11 5 5 5-5' }],
+        ['path', { d: 'M4 20h16' }],
+      ],
+    },
+    settings: {
+      size: 14,
+      width: 2,
+      shapes: [
+        ['line', { x1: 4, y1: 7, x2: 20, y2: 7 }],
+        ['line', { x1: 4, y1: 17, x2: 20, y2: 17 }],
+        ['circle', { cx: 9, cy: 7, r: 2.2, fill: 'currentColor' }],
+        ['circle', { cx: 15, cy: 17, r: 2.2, fill: 'currentColor' }],
+      ],
+    },
+    check: {
+      size: 13,
+      width: 2.6,
+      shapes: [['path', { d: 'M20 6 9 17l-5-5' }]],
+    },
+    spinner: {
+      size: 13,
+      width: 2.3,
+      cls: 'spin',
+      shapes: [['path', { d: 'M21 12a9 9 0 1 1-3.2-6.9' }]],
+    },
+    close: {
+      size: 13,
+      width: 2,
+      shapes: [['path', { d: 'M18 6 6 18M6 6l12 12' }]],
+    },
   };
+
+  function createIcon(name) {
+    const def = ICON_DEFS[name];
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('width', String(def.size));
+    svg.setAttribute('height', String(def.size));
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', String(def.width));
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    if (def.cls) svg.setAttribute('class', def.cls);
+    for (const [tag, attrs] of def.shapes) {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      svg.appendChild(node);
+    }
+    return svg;
+  }
+
+  function makeEl(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function makeToggleRow(id, title, subtitle) {
+    const row = makeEl('label', 'toggle-row');
+    row.setAttribute('for', id);
+
+    const copy = makeEl('span', 'toggle-copy');
+    copy.append(makeEl('span', 'toggle-title', title), makeEl('span', 'toggle-sub', subtitle));
+
+    const wrap = makeEl('span', 'switch');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = id;
+    const track = makeEl('span', 'switch-track');
+    track.appendChild(makeEl('span', 'switch-thumb'));
+    wrap.append(input, track);
+
+    row.append(copy, wrap);
+    return { row, input };
+  }
 
   const UI_STYLES = `
     :host {
@@ -1657,10 +1743,10 @@
     }
   `;
 
-  function setButtonContent(button, iconHtml, label) {
+  function setButtonContent(button, iconName, label) {
     const ico = button.querySelector('.ico');
     const txt = button.querySelector('.lbl');
-    if (ico) ico.innerHTML = iconHtml;
+    if (ico) ico.replaceChildren(createIcon(iconName));
     if (txt) txt.textContent = label;
   }
 
@@ -1691,87 +1777,82 @@
     const styleEl = document.createElement('style');
     styleEl.textContent = UI_STYLES;
 
-    const wrap = document.createElement('div');
-    wrap.className = 'wrap';
+    const wrap = makeEl('div', 'wrap');
 
-    const toastEl = document.createElement('div');
-    toastEl.className = 'toast';
+    const toastEl = makeEl('div', 'toast');
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
     toastEl.dataset.visible = 'false';
 
-    const panel = document.createElement('section');
-    panel.className = 'panel';
+    const panel = makeEl('section', 'panel');
     panel.setAttribute('aria-label', 'Gemini Markdown export settings');
     panel.dataset.open = 'false';
-    panel.innerHTML = `
-      <header class="panel-head">
-        <span class="panel-title">Export Options</span>
-        <button type="button" class="close-btn" id="gce-close" aria-label="Close options">${UI_ICONS.close}</button>
-      </header>
-      <div class="panel-body">
-        <label class="toggle-row" for="gce-embed">
-          <span class="toggle-copy">
-            <span class="toggle-title">Embed images (base64)</span>
-            <span class="toggle-sub">For .md downloads only; keeps files self-contained.</span>
-          </span>
-          <span class="switch">
-            <input type="checkbox" id="gce-embed">
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-          </span>
-        </label>
-        <label class="toggle-row" for="gce-autoload">
-          <span class="toggle-copy">
-            <span class="toggle-title">Auto-load full history</span>
-            <span class="toggle-sub">Scrolls up and expands collapsed blocks before exporting.</span>
-          </span>
-          <span class="switch">
-            <input type="checkbox" id="gce-autoload">
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-          </span>
-        </label>
-        <button type="button" class="link-btn" id="gce-inspect">Inspect images in console</button>
-      </div>
-    `;
 
-    const dock = document.createElement('div');
-    dock.className = 'dock';
+    const panelHead = makeEl('header', 'panel-head');
+    panelHead.appendChild(makeEl('span', 'panel-title', 'Export Options'));
 
-    const copyButton = document.createElement('button');
+    const closeBtn = makeEl('button', 'close-btn');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Close options');
+    closeBtn.appendChild(createIcon('close'));
+    closeBtn.addEventListener('click', () => setPanelOpen(false));
+    panelHead.appendChild(closeBtn);
+
+    const panelBody = makeEl('div', 'panel-body');
+    const embedToggle = makeToggleRow(
+      'gce-embed',
+      'Embed images (base64)',
+      'For .md downloads only; keeps files self-contained.',
+    );
+    const autoLoadToggle = makeToggleRow(
+      'gce-autoload',
+      'Auto-load full history',
+      'Scrolls up and expands collapsed blocks before exporting.',
+    );
+
+    const inspectBtn = makeEl('button', 'link-btn', 'Inspect images in console');
+    inspectBtn.type = 'button';
+    inspectBtn.addEventListener('click', () => {
+      setPanelOpen(false);
+      reportImages();
+    });
+
+    panelBody.append(embedToggle.row, autoLoadToggle.row, inspectBtn);
+    panel.append(panelHead, panelBody);
+
+    const dock = makeEl('div', 'dock');
+
+    const copyButton = makeEl('button', 'btn');
     copyButton.type = 'button';
-    copyButton.className = 'btn';
     copyButton.title = 'Copy this Gemini conversation to the clipboard as Markdown';
-    copyButton.innerHTML = `<span class="ico">${UI_ICONS.copy}</span><span class="lbl">Copy MD</span>`;
+    const copyIco = makeEl('span', 'ico');
+    copyIco.appendChild(createIcon('copy'));
+    copyButton.append(copyIco, makeEl('span', 'lbl', 'Copy MD'));
     copyButton.addEventListener('click', () => runExport('clipboard'));
 
-    const saveButton = document.createElement('button');
+    const saveButton = makeEl('button', 'btn btn-primary');
     saveButton.type = 'button';
-    saveButton.className = 'btn btn-primary';
     saveButton.title = 'Download this Gemini conversation as a Markdown file';
-    saveButton.innerHTML = `<span class="ico">${UI_ICONS.download}</span><span class="lbl">Save .md</span>`;
+    const saveIco = makeEl('span', 'ico');
+    saveIco.appendChild(createIcon('download'));
+    saveButton.append(saveIco, makeEl('span', 'lbl', 'Save .md'));
     saveButton.addEventListener('click', () => runExport('file'));
 
-    const gearButton = document.createElement('button');
+    const gearButton = makeEl('button', 'btn-icon');
     gearButton.type = 'button';
-    gearButton.className = 'btn-icon';
     gearButton.title = 'Export options';
     gearButton.setAttribute('aria-label', 'Open export options');
     gearButton.setAttribute('aria-expanded', 'false');
-    gearButton.innerHTML = UI_ICONS.settings;
+    gearButton.appendChild(createIcon('settings'));
     gearButton.addEventListener('click', () => setPanelOpen(panel.dataset.open !== 'true'));
 
     dock.append(copyButton, saveButton, gearButton);
     wrap.append(toastEl, panel, dock);
     shadow.append(styleEl, wrap);
 
-    const embedInput = shadow.getElementById('gce-embed');
-    const autoLoadInput = shadow.getElementById('gce-autoload');
+    const embedInput = embedToggle.input;
+    const autoLoadInput = autoLoadToggle.input;
 
-    shadow.getElementById('gce-close').addEventListener('click', () => setPanelOpen(false));
-    shadow.getElementById('gce-inspect').addEventListener('click', () => {
-      setPanelOpen(false);
-      reportImages();
-    });
     embedInput.addEventListener('change', () => {
       settings.embedImages = embedInput.checked;
       saveSettings();
@@ -1805,8 +1886,8 @@
     if (text === null) {
       state.saveButton.classList.remove('btn-done');
       state.copyButton.classList.remove('btn-done');
-      setButtonContent(state.saveButton, UI_ICONS.download, 'Save .md');
-      setButtonContent(state.copyButton, UI_ICONS.copy, 'Copy MD');
+      setButtonContent(state.saveButton, 'download', 'Save .md');
+      setButtonContent(state.copyButton, 'copy', 'Copy MD');
       state.saveButton.disabled = false;
       state.copyButton.disabled = false;
       state.activeButton = null;
@@ -1816,10 +1897,10 @@
     if (!state.activeButton) return;
     if (tone === 'success') {
       state.activeButton.classList.add('btn-done');
-      setButtonContent(state.activeButton, UI_ICONS.check, text);
+      setButtonContent(state.activeButton, 'check', text);
       return;
     }
-    const icon = tone === 'error' ? UI_ICONS.close : UI_ICONS.spinner;
+    const icon = tone === 'error' ? 'close' : 'spinner';
     setButtonContent(state.activeButton, icon, text);
   }
 
